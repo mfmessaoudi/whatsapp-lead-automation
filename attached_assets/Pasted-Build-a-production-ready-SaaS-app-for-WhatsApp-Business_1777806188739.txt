@@ -1,0 +1,378 @@
+Build a production-ready SaaS app for WhatsApp Business Automation.
+
+Goal:
+Create a SaaS where businesses can sign up, connect their WhatsApp Business API provider, create auto-reply rules, capture leads, manage conversations, and pay for subscription plans with message limits.
+
+Tech stack:
+- Frontend: React + Vite
+- Backend/API: Cloudflare Workers compatible
+- Database: Supabase Postgres
+- Authentication: Supabase Auth
+- Deployment target: Cloudflare Pages + Cloudflare Workers
+- Payments: Stripe Checkout
+- Styling: clean modern SaaS dashboard UI
+
+Important:
+The app must be designed so it can be deployed to Cloudflare and use Supabase from the beginning. Do not make it depend on Replit hosting.
+
+Core features:
+
+1. Landing page
+Create a public landing page with:
+- hero section
+- pricing section
+- features section
+- CTA buttons: Start Free, Login
+- simple explanation of WhatsApp automation
+
+2. Authentication
+Add:
+- signup
+- login
+- logout
+- protected dashboard routes
+- user profile
+- company/workspace creation after signup
+
+Use Supabase Auth.
+
+3. SaaS plans
+Create pricing plans:
+
+Free plan:
+- 1 workspace
+- 50 messages/month
+- 3 auto-reply rules
+- basic lead capture
+
+Starter plan:
+- 1 workspace
+- 1,000 messages/month
+- 20 auto-reply rules
+- inbox
+- lead export
+
+Pro plan:
+- 5,000 messages/month
+- unlimited rules
+- team members
+- analytics
+- priority support
+
+Store plan info in database.
+
+4. Payment integration
+Add Stripe Checkout:
+- upgrade plan button
+- create checkout session API endpoint
+- Stripe webhook endpoint
+- update user subscription after successful payment
+- handle failed/cancelled payments
+- store stripe_customer_id and stripe_subscription_id
+
+Never store card details.
+
+5. Admin dashboard
+Create an admin page for SaaS owner:
+- view all users
+- view all workspaces
+- view subscriptions
+- view message usage
+- manually change plan
+- suspend/activate workspace
+- view payment status
+
+Only users with role = admin can access.
+
+6. Customer dashboard
+Create dashboard for business users:
+- overview cards: messages used, messages remaining, leads captured, active rules
+- recent conversations
+- recent leads
+- current plan
+- upgrade button
+
+7. Workspace/company settings
+Allow each business to manage:
+- company name
+- WhatsApp provider type: Meta, Twilio, 360dialog
+- WhatsApp phone number ID
+- access token / API key
+- webhook verification token
+- default reply message
+- timezone
+- billing email
+
+Sensitive tokens must not be shown again after saving.
+
+8. WhatsApp webhook
+Create Cloudflare Worker-compatible API endpoints:
+
+POST /api/whatsapp/webhook
+GET /api/whatsapp/webhook
+
+Features:
+- verify webhook using verification token
+- receive incoming WhatsApp messages
+- identify workspace by phone number ID
+- store incoming message
+- check monthly message limit
+- apply auto-reply rules
+- send reply using configured provider
+- store outgoing message
+- if limit exceeded, do not send reply and mark status as limit_exceeded
+
+9. Auto-reply rules
+Create CRUD UI for rules:
+- rule name
+- keyword trigger
+- exact match / contains
+- reply message
+- active/inactive
+- priority
+- created_at
+
+Example:
+If message contains "price", reply with pricing information.
+
+10. Conversations inbox
+Create inbox page:
+- list conversations
+- show messages
+- filter by open/closed
+- manual reply box
+- mark conversation as closed
+- show lead info if available
+
+11. Lead capture
+Automatically create leads from WhatsApp messages:
+- name
+- phone number
+- first message
+- source = WhatsApp
+- status: new, contacted, converted, lost
+- notes
+- created_at
+
+Add leads page:
+- list leads
+- search/filter
+- update status
+- export CSV
+
+12. Message usage and limits
+Track every incoming and outgoing message.
+
+Database should include:
+- workspace_id
+- direction: inbound/outbound
+- provider
+- message_body
+- phone_number
+- status
+- created_at
+- billing_month
+
+Enforce limits:
+- Free: 50/month
+- Starter: 1000/month
+- Pro: 5000/month
+
+Show usage in dashboard.
+
+13. Team members
+Add basic team support:
+- workspace owner
+- invite team member by email
+- roles: owner, admin, agent
+- agents can view/reply to conversations
+- only owner/admin can change billing/settings
+
+14. Analytics
+Create analytics page:
+- total messages this month
+- inbound vs outbound
+- leads captured
+- conversion status counts
+- most triggered rules
+
+Use simple charts.
+
+15. Database schema
+Create Supabase SQL migration for:
+
+profiles
+- id uuid references auth.users
+- email
+- full_name
+- role: user/admin
+- created_at
+
+workspaces
+- id uuid
+- owner_id
+- name
+- plan
+- status
+- stripe_customer_id
+- stripe_subscription_id
+- created_at
+
+workspace_members
+- id
+- workspace_id
+- user_id
+- role
+- created_at
+
+whatsapp_settings
+- id
+- workspace_id
+- provider
+- phone_number_id
+- phone_number
+- access_token_encrypted
+- webhook_verify_token
+- default_reply
+- created_at
+- updated_at
+
+auto_reply_rules
+- id
+- workspace_id
+- name
+- keyword
+- match_type
+- reply_message
+- priority
+- is_active
+- created_at
+
+conversations
+- id
+- workspace_id
+- customer_phone
+- customer_name
+- status
+- last_message_at
+- created_at
+
+messages
+- id
+- workspace_id
+- conversation_id
+- direction
+- provider
+- phone_number
+- message_body
+- status
+- billing_month
+- created_at
+
+leads
+- id
+- workspace_id
+- name
+- phone
+- source
+- first_message
+- status
+- notes
+- created_at
+- updated_at
+
+subscriptions
+- id
+- workspace_id
+- plan
+- status
+- current_period_start
+- current_period_end
+- created_at
+- updated_at
+
+usage_limits
+- id
+- plan
+- monthly_message_limit
+- max_rules
+- max_team_members
+
+16. Security
+Implement:
+- Supabase Row Level Security policies
+- users can only access their workspace data
+- admin can access all data
+- protect API endpoints
+- validate all inputs
+- never expose secret keys in frontend
+- use environment variables
+
+Required environment variables:
+SUPABASE_URL
+SUPABASE_ANON_KEY
+SUPABASE_SERVICE_ROLE_KEY
+STRIPE_SECRET_KEY
+STRIPE_WEBHOOK_SECRET
+STRIPE_PRICE_STARTER
+STRIPE_PRICE_PRO
+APP_URL
+
+17. UI pages
+Create these pages:
+- /
+- /login
+- /signup
+- /dashboard
+- /dashboard/conversations
+- /dashboard/leads
+- /dashboard/rules
+- /dashboard/settings
+- /dashboard/billing
+- /dashboard/analytics
+- /admin
+- /admin/users
+- /admin/workspaces
+- /admin/subscriptions
+- /admin/usage
+
+18. Deployment
+Add:
+- README.md with setup instructions
+- Supabase migration SQL
+- Cloudflare deployment instructions
+- wrangler.toml example
+- .env.example
+- GitHub-ready project structure
+
+19. Project structure
+Use a clean structure:
+
+/src
+  /components
+  /pages
+  /lib
+  /hooks
+  /types
+  /styles
+
+/worker
+  index.ts
+  routes
+  services
+
+/supabase
+  migrations
+
+20. Final requirement
+Make the app functional as a complete MVP:
+- user can sign up
+- create workspace
+- manage rules
+- receive webhook messages
+- auto-reply if under limit
+- store leads/messages
+- upgrade plan with Stripe
+- admin can manage users/workspaces
+
+Use mock WhatsApp sending function if real provider credentials are missing, but structure the code so real Meta/Twilio/360dialog API can be added easily.

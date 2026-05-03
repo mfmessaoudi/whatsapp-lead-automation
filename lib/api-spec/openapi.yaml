@@ -3,20 +3,42 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: WhatsApp Business SaaS API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: workspaces
+    description: Workspace management
+  - name: whatsapp
+    description: WhatsApp settings and webhook
+  - name: rules
+    description: Auto-reply rules
+  - name: conversations
+    description: Conversations inbox
+  - name: leads
+    description: Lead management
+  - name: messages
+    description: Message history
+  - name: subscriptions
+    description: Subscription and billing
+  - name: team
+    description: Team member management
+  - name: analytics
+    description: Analytics and reporting
+  - name: admin
+    description: Admin operations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +46,783 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # AUTH
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          description: Unauthorized
+
+  /auth/signup:
+    post:
+      operationId: signup
+      tags: [auth]
+      summary: Sign up new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupBody"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout user
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # WORKSPACES
+  /workspaces:
+    get:
+      operationId: listWorkspaces
+      tags: [workspaces]
+      summary: List user workspaces
+      responses:
+        "200":
+          description: List of workspaces
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Workspace"
+    post:
+      operationId: createWorkspace
+      tags: [workspaces]
+      summary: Create a new workspace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWorkspaceBody"
+      responses:
+        "201":
+          description: Workspace created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workspace"
+
+  /workspaces/{workspaceId}:
+    get:
+      operationId: getWorkspace
+      tags: [workspaces]
+      summary: Get workspace by ID
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workspace"
+    patch:
+      operationId: updateWorkspace
+      tags: [workspaces]
+      summary: Update workspace
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateWorkspaceBody"
+      responses:
+        "200":
+          description: Updated workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workspace"
+
+  /workspaces/{workspaceId}/stats:
+    get:
+      operationId: getWorkspaceStats
+      tags: [workspaces]
+      summary: Get workspace dashboard stats
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceStats"
+
+  # WHATSAPP SETTINGS
+  /workspaces/{workspaceId}/whatsapp-settings:
+    get:
+      operationId: getWhatsappSettings
+      tags: [whatsapp]
+      summary: Get WhatsApp settings for workspace
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: WhatsApp settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappSettings"
+    put:
+      operationId: upsertWhatsappSettings
+      tags: [whatsapp]
+      summary: Create or update WhatsApp settings
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertWhatsappSettingsBody"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappSettings"
+
+  # WEBHOOK
+  /whatsapp/webhook:
+    get:
+      operationId: verifyWhatsappWebhook
+      tags: [whatsapp]
+      summary: Verify WhatsApp webhook (GET challenge)
+      parameters:
+        - name: hub.mode
+          in: query
+          schema:
+            type: string
+        - name: hub.verify_token
+          in: query
+          schema:
+            type: string
+        - name: hub.challenge
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Challenge response
+    post:
+      operationId: receiveWhatsappWebhook
+      tags: [whatsapp]
+      summary: Receive WhatsApp webhook messages
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: OK
+
+  # AUTO-REPLY RULES
+  /workspaces/{workspaceId}/rules:
+    get:
+      operationId: listRules
+      tags: [rules]
+      summary: List auto-reply rules
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AutoReplyRule"
+    post:
+      operationId: createRule
+      tags: [rules]
+      summary: Create auto-reply rule
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRuleBody"
+      responses:
+        "201":
+          description: Rule created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutoReplyRule"
+
+  /workspaces/{workspaceId}/rules/{ruleId}:
+    patch:
+      operationId: updateRule
+      tags: [rules]
+      summary: Update auto-reply rule
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: ruleId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRuleBody"
+      responses:
+        "200":
+          description: Updated rule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutoReplyRule"
+    delete:
+      operationId: deleteRule
+      tags: [rules]
+      summary: Delete auto-reply rule
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: ruleId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # CONVERSATIONS
+  /workspaces/{workspaceId}/conversations:
+    get:
+      operationId: listConversations
+      tags: [conversations]
+      summary: List conversations
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [open, closed]
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+
+  /workspaces/{workspaceId}/conversations/{conversationId}:
+    get:
+      operationId: getConversation
+      tags: [conversations]
+      summary: Get conversation with messages
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Conversation with messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationDetail"
+    patch:
+      operationId: updateConversation
+      tags: [conversations]
+      summary: Update conversation (e.g. close)
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateConversationBody"
+      responses:
+        "200":
+          description: Updated conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+
+  /workspaces/{workspaceId}/conversations/{conversationId}/reply:
+    post:
+      operationId: replyToConversation
+      tags: [conversations]
+      summary: Send manual reply in conversation
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplyBody"
+      responses:
+        "200":
+          description: Reply sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  # LEADS
+  /workspaces/{workspaceId}/leads:
+    get:
+      operationId: listLeads
+      tags: [leads]
+      summary: List leads
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [new, contacted, converted, lost]
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of leads
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Lead"
+
+  /workspaces/{workspaceId}/leads/{leadId}:
+    patch:
+      operationId: updateLead
+      tags: [leads]
+      summary: Update lead status/notes
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: leadId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateLeadBody"
+      responses:
+        "200":
+          description: Updated lead
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+
+  /workspaces/{workspaceId}/leads/export:
+    get:
+      operationId: exportLeads
+      tags: [leads]
+      summary: Export leads as CSV
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: CSV export
+          content:
+            text/csv:
+              schema:
+                type: string
+
+  # SUBSCRIPTIONS / BILLING
+  /workspaces/{workspaceId}/subscription:
+    get:
+      operationId: getSubscription
+      tags: [subscriptions]
+      summary: Get current subscription
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Subscription info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+
+  /workspaces/{workspaceId}/subscription/checkout:
+    post:
+      operationId: createCheckoutSession
+      tags: [subscriptions]
+      summary: Create Stripe Checkout session
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutBody"
+      responses:
+        "200":
+          description: Checkout session URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutResponse"
+
+  /stripe/webhook:
+    post:
+      operationId: stripeWebhook
+      tags: [subscriptions]
+      summary: Stripe webhook handler
+      responses:
+        "200":
+          description: OK
+
+  # TEAM MEMBERS
+  /workspaces/{workspaceId}/team:
+    get:
+      operationId: listTeamMembers
+      tags: [team]
+      summary: List team members
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Team members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TeamMember"
+    post:
+      operationId: inviteTeamMember
+      tags: [team]
+      summary: Invite team member by email
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteTeamMemberBody"
+      responses:
+        "201":
+          description: Member invited
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamMember"
+
+  /workspaces/{workspaceId}/team/{memberId}:
+    delete:
+      operationId: removeTeamMember
+      tags: [team]
+      summary: Remove team member
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # ANALYTICS
+  /workspaces/{workspaceId}/analytics:
+    get:
+      operationId: getAnalytics
+      tags: [analytics]
+      summary: Get analytics data
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [7d, 30d, 90d]
+            default: 30d
+      responses:
+        "200":
+          description: Analytics data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsData"
+
+  # ADMIN
+  /admin/users:
+    get:
+      operationId: adminListUsers
+      tags: [admin]
+      summary: Admin - list all users
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Users list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedUsers"
+
+  /admin/workspaces:
+    get:
+      operationId: adminListWorkspaces
+      tags: [admin]
+      summary: Admin - list all workspaces
+      responses:
+        "200":
+          description: Workspaces list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminWorkspace"
+
+  /admin/workspaces/{workspaceId}:
+    patch:
+      operationId: adminUpdateWorkspace
+      tags: [admin]
+      summary: Admin - update workspace (plan, status)
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUpdateWorkspaceBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminWorkspace"
+
+  /admin/subscriptions:
+    get:
+      operationId: adminListSubscriptions
+      tags: [admin]
+      summary: Admin - list all subscriptions
+      responses:
+        "200":
+          description: Subscriptions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminSubscription"
+
+  /admin/stats:
+    get:
+      operationId: adminGetStats
+      tags: [admin]
+      summary: Admin - platform overview stats
+      responses:
+        "200":
+          description: Platform stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +833,670 @@ components:
       required:
         - status
 
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        full_name:
+          type: string
+        role:
+          type: string
+          enum: [user, admin]
+        created_at:
+          type: string
+      required:
+        - id
+        - email
+        - role
+
+    SignupBody:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+        full_name:
+          type: string
+      required:
+        - email
+        - password
+        - full_name
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/UserProfile"
+        token:
+          type: string
+        needs_workspace:
+          type: boolean
+      required:
+        - user
+        - token
+
+    Workspace:
+      type: object
+      properties:
+        id:
+          type: string
+        owner_id:
+          type: string
+        name:
+          type: string
+        plan:
+          type: string
+          enum: [free, starter, pro]
+        status:
+          type: string
+          enum: [active, suspended]
+        billing_email:
+          type: string
+        timezone:
+          type: string
+        stripe_customer_id:
+          type: string
+        stripe_subscription_id:
+          type: string
+        created_at:
+          type: string
+      required:
+        - id
+        - owner_id
+        - name
+        - plan
+        - status
+
+    CreateWorkspaceBody:
+      type: object
+      properties:
+        name:
+          type: string
+        billing_email:
+          type: string
+        timezone:
+          type: string
+      required:
+        - name
+
+    UpdateWorkspaceBody:
+      type: object
+      properties:
+        name:
+          type: string
+        billing_email:
+          type: string
+        timezone:
+          type: string
+
+    WorkspaceStats:
+      type: object
+      properties:
+        messages_used:
+          type: integer
+        messages_remaining:
+          type: integer
+        messages_limit:
+          type: integer
+        leads_captured:
+          type: integer
+        active_rules:
+          type: integer
+        open_conversations:
+          type: integer
+        plan:
+          type: string
+        recent_conversations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Conversation"
+        recent_leads:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lead"
+      required:
+        - messages_used
+        - messages_remaining
+        - messages_limit
+        - leads_captured
+        - active_rules
+        - open_conversations
+        - plan
+
+    WhatsappSettings:
+      type: object
+      properties:
+        id:
+          type: string
+        workspace_id:
+          type: string
+        provider:
+          type: string
+          enum: [meta, twilio, 360dialog]
+        phone_number_id:
+          type: string
+        phone_number:
+          type: string
+        has_access_token:
+          type: boolean
+        webhook_verify_token:
+          type: string
+        default_reply:
+          type: string
+        created_at:
+          type: string
+        updated_at:
+          type: string
+      required:
+        - workspace_id
+        - provider
+
+    UpsertWhatsappSettingsBody:
+      type: object
+      properties:
+        provider:
+          type: string
+          enum: [meta, twilio, 360dialog]
+        phone_number_id:
+          type: string
+        phone_number:
+          type: string
+        access_token:
+          type: string
+        webhook_verify_token:
+          type: string
+        default_reply:
+          type: string
+      required:
+        - provider
+
+    AutoReplyRule:
+      type: object
+      properties:
+        id:
+          type: string
+        workspace_id:
+          type: string
+        name:
+          type: string
+        keyword:
+          type: string
+        match_type:
+          type: string
+          enum: [exact, contains]
+        reply_message:
+          type: string
+        priority:
+          type: integer
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+      required:
+        - id
+        - workspace_id
+        - name
+        - keyword
+        - match_type
+        - reply_message
+        - is_active
+
+    CreateRuleBody:
+      type: object
+      properties:
+        name:
+          type: string
+        keyword:
+          type: string
+        match_type:
+          type: string
+          enum: [exact, contains]
+        reply_message:
+          type: string
+        priority:
+          type: integer
+        is_active:
+          type: boolean
+      required:
+        - name
+        - keyword
+        - match_type
+        - reply_message
+
+    UpdateRuleBody:
+      type: object
+      properties:
+        name:
+          type: string
+        keyword:
+          type: string
+        match_type:
+          type: string
+          enum: [exact, contains]
+        reply_message:
+          type: string
+        priority:
+          type: integer
+        is_active:
+          type: boolean
+
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: string
+        workspace_id:
+          type: string
+        customer_phone:
+          type: string
+        customer_name:
+          type: string
+        status:
+          type: string
+          enum: [open, closed]
+        last_message_at:
+          type: string
+        last_message:
+          type: string
+        created_at:
+          type: string
+      required:
+        - id
+        - workspace_id
+        - customer_phone
+        - status
+
+    ConversationDetail:
+      type: object
+      properties:
+        conversation:
+          $ref: "#/components/schemas/Conversation"
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Message"
+        lead:
+          $ref: "#/components/schemas/Lead"
+      required:
+        - conversation
+        - messages
+
+    UpdateConversationBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [open, closed]
+        customer_name:
+          type: string
+
+    ReplyBody:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: string
+        workspace_id:
+          type: string
+        conversation_id:
+          type: string
+        direction:
+          type: string
+          enum: [inbound, outbound]
+        provider:
+          type: string
+        phone_number:
+          type: string
+        message_body:
+          type: string
+        status:
+          type: string
+          enum: [delivered, failed, limit_exceeded, pending]
+        billing_month:
+          type: string
+        created_at:
+          type: string
+      required:
+        - id
+        - workspace_id
+        - direction
+        - message_body
+        - status
+
+    Lead:
+      type: object
+      properties:
+        id:
+          type: string
+        workspace_id:
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+        source:
+          type: string
+        first_message:
+          type: string
+        status:
+          type: string
+          enum: [new, contacted, converted, lost]
+        notes:
+          type: string
+        created_at:
+          type: string
+        updated_at:
+          type: string
+      required:
+        - id
+        - workspace_id
+        - phone
+        - status
+
+    UpdateLeadBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [new, contacted, converted, lost]
+        notes:
+          type: string
+        name:
+          type: string
+
+    Subscription:
+      type: object
+      properties:
+        id:
+          type: string
+        workspace_id:
+          type: string
+        plan:
+          type: string
+          enum: [free, starter, pro]
+        status:
+          type: string
+          enum: [active, cancelled, past_due, trialing]
+        current_period_start:
+          type: string
+        current_period_end:
+          type: string
+        monthly_message_limit:
+          type: integer
+        max_rules:
+          type: integer
+        max_team_members:
+          type: integer
+        created_at:
+          type: string
+      required:
+        - workspace_id
+        - plan
+        - status
+
+    CheckoutBody:
+      type: object
+      properties:
+        plan:
+          type: string
+          enum: [starter, pro]
+        success_url:
+          type: string
+        cancel_url:
+          type: string
+      required:
+        - plan
+
+    CheckoutResponse:
+      type: object
+      properties:
+        url:
+          type: string
+        session_id:
+          type: string
+      required:
+        - url
+
+    TeamMember:
+      type: object
+      properties:
+        id:
+          type: string
+        workspace_id:
+          type: string
+        user_id:
+          type: string
+        email:
+          type: string
+        full_name:
+          type: string
+        role:
+          type: string
+          enum: [owner, admin, agent]
+        created_at:
+          type: string
+      required:
+        - id
+        - workspace_id
+        - role
+
+    InviteTeamMemberBody:
+      type: object
+      properties:
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, agent]
+      required:
+        - email
+        - role
+
+    AnalyticsData:
+      type: object
+      properties:
+        total_messages:
+          type: integer
+        inbound_messages:
+          type: integer
+        outbound_messages:
+          type: integer
+        leads_captured:
+          type: integer
+        leads_by_status:
+          type: object
+          additionalProperties:
+            type: integer
+        top_rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/RuleStat"
+        messages_by_day:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailyStat"
+        conversion_rate:
+          type: number
+      required:
+        - total_messages
+        - inbound_messages
+        - outbound_messages
+        - leads_captured
+
+    RuleStat:
+      type: object
+      properties:
+        rule_id:
+          type: string
+        rule_name:
+          type: string
+        trigger_count:
+          type: integer
+      required:
+        - rule_id
+        - rule_name
+        - trigger_count
+
+    DailyStat:
+      type: object
+      properties:
+        date:
+          type: string
+        inbound:
+          type: integer
+        outbound:
+          type: integer
+      required:
+        - date
+        - inbound
+        - outbound
+
+    PaginatedUsers:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUser"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - users
+        - total
+
+    AdminUser:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        full_name:
+          type: string
+        role:
+          type: string
+        workspaces_count:
+          type: integer
+        created_at:
+          type: string
+      required:
+        - id
+        - email
+        - role
+
+    AdminWorkspace:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        owner_email:
+          type: string
+        plan:
+          type: string
+        status:
+          type: string
+        messages_this_month:
+          type: integer
+        members_count:
+          type: integer
+        created_at:
+          type: string
+      required:
+        - id
+        - name
+        - plan
+        - status
+
+    AdminUpdateWorkspaceBody:
+      type: object
+      properties:
+        plan:
+          type: string
+          enum: [free, starter, pro]
+        status:
+          type: string
+          enum: [active, suspended]
+
+    AdminSubscription:
+      type: object
+      properties:
+        id:
+          type: string
+        workspace_id:
+          type: string
+        workspace_name:
+          type: string
+        plan:
+          type: string
+        status:
+          type: string
+        current_period_end:
+          type: string
+        stripe_subscription_id:
+          type: string
+      required:
+        - id
+        - workspace_id
+        - plan
+        - status
+
+    AdminStats:
+      type: object
+      properties:
+        total_users:
+          type: integer
+        total_workspaces:
+          type: integer
+        active_subscriptions:
+          type: integer
+        total_messages_this_month:
+          type: integer
+        revenue_this_month:
+          type: number
+        plan_breakdown:
+          type: object
+          additionalProperties:
+            type: integer
+      required:
+        - total_users
+        - total_workspaces
+        - active_subscriptions
+        - total_messages_this_month
